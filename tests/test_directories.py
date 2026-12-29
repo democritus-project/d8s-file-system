@@ -1,4 +1,5 @@
 import os
+from unittest.mock import patch
 
 import pytest
 from d8s_lists import iterables_have_same_items
@@ -266,6 +267,23 @@ def test_directory_files_read_docs_1():
         ),
     )
     assert tuple(directory_files_read(NON_EXISTENT_DIRECTORY_PATH)) == ()
+
+
+@pytest.mark.parametrize("error", [UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid start byte"), PermissionError()])
+def test_directory_files_read_skips_unreadable_files_only_when_requested(error):
+    with patch("d8s_file_system.directories.file_read", side_effect=error):
+        with pytest.raises(type(error)):
+            list(directory_files_read(EXISTING_DIRECTORY_PATH))
+
+    with patch("d8s_file_system.directories.file_read", side_effect=["first", error, "last"]):
+        files = directory_files_read(EXISTING_DIRECTORY_PATH, skip_unreadable=True)
+        assert [contents for _, contents in files] == ["first", "last"]
+
+
+def test_directory_files_read_does_not_hide_unexpected_errors():
+    with patch("d8s_file_system.directories.file_read", side_effect=RuntimeError):
+        with pytest.raises(RuntimeError):
+            list(directory_files_read(EXISTING_DIRECTORY_PATH, skip_unreadable=True))
 
 
 def test_directory_subdirectory_names_docs_1():

@@ -209,8 +209,14 @@ Once imported, you can use any of the functions listed below.
         """Return the file details for each file in the directory at the given path."""
     ```
   - ```python
-    def directory_files_read(directory_path: str, *, recursive: bool = False) -> Iterable[Tuple[str, str]]:
-        """Read all files in the directory_path."""
+    def directory_files_read(
+        directory_path: str, *, recursive: bool = False, skip_unreadable: bool = False
+    ) -> Iterable[Tuple[str, str]]:
+        """Yield each file's path and contents.
+
+        By default, read errors stop iteration. Set skip_unreadable=True to skip
+        files that raise OSError or UnicodeDecodeError and continue reading.
+        """
     ```
   - ```python
     def directory_subdirectory_names(directory_path: str, *, recursive: bool = False) -> List[str]:
